@@ -1,4 +1,4 @@
-# Reporte de Disponibilidad — Prueba de Carga con Failover (Experimento 3)
+# Reporte de Disponibilidad — Prueba de Carga con Failover (Experimento)
 **Script:** `test-carga-failover.py`
 **Fecha:** 2026-02-20 | **Ventana de observación:** 20:58:24 – 20:59:15 UTC-5 (~51 s)
 
@@ -278,7 +278,7 @@ El receptor conmutó transparentemente a `reservas-redundancia` una vez detectad
 
 ## Comparación con Experimento 2 (20:33 UTC-5)
 
-| Métrica | Experimento 2 | Experimento 3 | Diferencia |
+| Métrica | Experimento 2 | Experimento | Diferencia |
 |---|---|---|---|
 | Solicitud error inducida | #15 | #31 | +16 posiciones |
 | Solicitudes al principal | 20 | 39 | +19 |
@@ -291,7 +291,7 @@ El receptor conmutó transparentemente a `reservas-redundancia` una vez detectad
 | Latencia min redundancia | 248.71 ms | 236.41 ms | −12.3 ms |
 | Health checks fallidos (delta) | 27 | 4 | — |
 
-> El Experimento 3 muestra mejoras en TTFD y MTTR, posiblemente por menor carga acumulada en el sistema y un ciclo de health check más favorable en el momento del fallo. La latencia de redundancia también mejoró, lo que sugiere que el worker de redundancia tenía menor carga residual en esta ejecución.
+> El Experimento muestra mejoras en TTFD y MTTR, posiblemente por menor carga acumulada en el sistema y un ciclo de health check más favorable en el momento del fallo. La latencia de redundancia también mejoró, lo que sugiere que el worker de redundancia tenía menor carga residual en esta ejecución.
 
 ---
 
@@ -311,7 +311,7 @@ El receptor conmutó transparentemente a `reservas-redundancia` una vez detectad
 
 ## Conclusión
 
-La prueba de carga del **Experimento 3** (200 solicitudes concurrentes, bloques de 10) reconfirmó el correcto funcionamiento del sistema de redundancia activo-pasivo bajo carga elevada:
+La prueba de carga del **Experimento** (200 solicitudes concurrentes, bloques de 10) reconfirmó el correcto funcionamiento del sistema de redundancia activo-pasivo bajo carga elevada:
 
 1. **El failover se ejecutó automáticamente** en ~3.6 segundos desde la inyección del error, ligeramente más rápido que el Experimento 2 (4.4 s).
 
@@ -337,4 +337,4 @@ La prueba de carga del **Experimento 3** (200 solicitudes concurrentes, bloques 
 
 ---
 
-*Generado el 2026-02-20 | Sistema: misw-4202-arquitecturas-agiles-equipo17 | Experimento 3 de pruebas de carga con failover*
+*Generado el 2026-02-20 | Sistema: misw-4202-arquitecturas-agiles-equipo17 | Experimento de pruebas de carga con failover*
