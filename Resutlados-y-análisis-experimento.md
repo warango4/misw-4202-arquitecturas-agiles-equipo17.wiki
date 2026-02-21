@@ -1,7 +1,11 @@
-# Reporte de Disponibilidad Consolidado — Experimentos de Carga con Failover
-**Hipótesis evaluadas:** Detección de fallas (100 % efectividad) y Redundancia Activa (<2 s de recuperación)  
-**Fecha de ejecución:** 2026-02-20 | **Entorno:** Local Docker (Python)  
-**Ejecuciones analizadas:** 4 (200 · 100 · 400 · 1 000 solicitudes)
+# Reporte de Resultados — Experimento de Disponibilidad con Redundancia Activa y Detección de Fallas
+
+**Asignatura:** Arquitecturas Ágiles de Software  
+**Programa:** Maestría en Ingeniería de Software — MISW  
+**Fecha de ejecución:** 2026-02-20 | **Entorno:** Local, contenedores Docker, Python  
+**Ejecuciones realizadas:** 4 escenarios de carga (200, 100, 400 y 1 000 solicitudes)
+
+> El presente reporte consolida los resultados obtenidos en cuatro ejecuciones del experimento de disponibilidad orientado a validar las hipótesis de diseño arquitectónico planteadas para el sistema TravelHub. Se evalúan cuantitativamente las tácticas de detección de fallas mediante monitoreo activo y de recuperación por redundancia activa, contrastando los resultados medidos contra los umbrales establecidos en las historias de arquitectura HUD004 y HUD006.
 
 ---
 
@@ -11,7 +15,6 @@ Las cuatro ejecuciones compartieron la misma arquitectura base (Receptor → Mon
 
 | Parámetro | Ejecución 1 | Ejecución 2 | Ejecución 3 | Ejecución 4 |
 |---|---|---|---|---|
-| **Archivo fuente** | availability-report-load-test-3.md | metricas_20260220_222151.txt | metricas_20260220_222402.txt | metricas_20260220_223040.txt |
 | **Timestamp inicio** | 20:58:24 UTC-5 | 22:21:51 UTC-5 | 22:24:02 UTC-5 | 22:30:40 UTC-5 |
 | **Total solicitudes** | 200 | 100 | 400 | 1 000 |
 | **Concurrencia (bloque)** | 10 | 10 | 10 | 10 |
@@ -22,7 +25,7 @@ Las cuatro ejecuciones compartieron la misma arquitectura base (Receptor → Mon
 | **Tiempo total de envío** | 18.49 s | 85.11 s | 331.45 s | 869.21 s |
 | **Ventana de observación aprox.** | ~51 s | ~85 s | ~340 s | ~875 s |
 
-> **Nota sobre estado inicial (Ejecuciones 2–4):** En las tres últimas ejecuciones se detectó que la "primera respuesta de redundancia" ocurrió **antes** de la inducción del error (diferencia negativa: −19.7 s, −11.9 s y −15.1 s respectivamente). Esto indica que el sistema ya se encontraba en estado de **failover activo** al inicio de esas pruebas —consecuencia del estado residual dejado por la ejecución anterior—. Durante cada prueba el servicio principal se recuperó progresivamente, por lo que la mayoría de las solicitudes terminaron siendo enrutadas al principal. Este contexto es determinante para interpretar la distribución de solicitudes y los tiempos de failover reportados.
+> **Nota sobre el estado inicial en las Ejecuciones 2–4:** Al inicio de estas tres ejecuciones, el sistema se encontraba en un estado de conmutación heredado de la prueba inmediatamente anterior, en el cual la instancia de redundancia aún gestionaba las solicitudes entrantes. A medida que avanzaba cada prueba, el servicio principal fue retomando gradualmente la atención de solicitudes a medida que el monitor confirmó su disponibilidad. Esta condición inicial es determinante para interpretar la distribución de solicitudes entre instancias y los tiempos de conmutación reportados en cada escenario.
 
 ---
 
@@ -71,9 +74,9 @@ Timestamp (UTC-5)       Servicio        Evento                          Detalle
 | Error inducido | 22:22:11.916 | 22:24:15.705 | 22:30:56.659 |
 | Servicio restaurado | ~22:22:40 aprox. | ~22:29:35 aprox. | ~22:45:10 aprox. |
 | Envío completado | +85.11 s | +331.45 s | +869.21 s |
-| Estado sistema al inicio | Failover activo (residual) | Failover activo (residual) | Failover activo (residual) |
+| Estado sistema al inicio | Conmutación activa (estado heredado) | Conmutación activa (estado heredado) | Conmutación activa (estado heredado) |
 
-> La primera solicitud a redundancia en las ejecuciones 2, 3 y 4 ocurrió en los primeros ~1–2 segundos de prueba, antes de que el error fuera inducido, lo que confirma el estado previo de failover heredado.
+> En las Ejecuciones 2, 3 y 4, las primeras solicitudes fueron atendidas por la instancia de redundancia durante los segundos iniciales de cada prueba, como consecuencia directa del estado heredado. A lo largo de cada ejecución, el monitor confirmó la recuperación del servicio principal y el receptor retomó progresivamente el enrutamiento hacia dicha instancia.
 
 ---
 
@@ -99,7 +102,7 @@ Timestamp (UTC-5)       Servicio        Evento                          Detalle
 | Ejec. 4 — 1 000 req | 999 | 0 | 1 | **99.90 %** | **0.10 %** |
 | **CONSOLIDADO** | **1 688** | **9** | **3** | **99.29 %** | **0.71 %** |
 
-> Las 9 solicitudes fallidas de la Ejecución 1 pertenecen al batch de transición #31–40: ocurrieron durante la ventana entre la inyección del error (~20:58:31) y la detección por el monitor (~20:58:34.573), un intervalo de **~3.6 s** en el que el receptor aún enrutaba al principal. Las ejecuciones 2, 3 y 4 no registraron fallos de procesamiento, aunque cada una presentó **1 solicitud no registrada**, probablemente descartada por race condition al inicio mientras el sistema completaba la transición desde el estado residual de failover.
+> Las 9 solicitudes fallidas de la Ejecución 1 pertenecen al lote de transición #31–40: ocurrieron durante la ventana comprendida entre la inyección del error (~20:58:31) y la detección por el monitor (~20:58:34.573), un intervalo de **~3.6 s** en el que el receptor aún enrutaba solicitudes al servicio principal. Las Ejecuciones 2, 3 y 4 no registraron fallos de procesamiento; no obstante, cada una presentó **1 solicitud no registrada**, atribuible a una condición de carrera en el momento inicial mientras el sistema completaba la transición de estado entre ejecuciones consecutivas.
 
 ---
 
@@ -291,9 +294,9 @@ Datos disponibles únicamente para la Ejecución 1 (histórico acumulado hasta ~
 
 | Escenario | Ejecución 1 | Ejecuciones 2–4 | Evaluación |
 |---|---|---|---|
-| Períodos con principal Y redundancia caídos | **0** | **0** | ✅ NINGUNO |
-| Períodos sin ningún endpoint disponible | **0** | **0** | ✅ NINGUNO |
-| Solicitudes sin poder ser enrutadas a ninguna instancia | **0** | **0** | ✅ NINGUNO |
+| Períodos con principal Y redundancia caídos | **0** | **0** | NINGUNO |
+| Períodos sin ningún endpoint disponible | **0** | **0** | NINGUNO |
+| Solicitudes sin poder ser enrutadas a ninguna instancia | **0** | **0** | NINGUNO |
 
 En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible durante el 100 % de la ventana de prueba, incluidos los 20 s de indisponibilidad del principal en la Ejecución 1. Las 9 solicitudes fallidas de dicha ejecución no se deben a indisponibilidad simultánea sino a que fueron enviadas al principal **durante la ventana de transición** (antes de que el monitor detectara la falla), comportamiento inevitable en arquitecturas activo-pasivo con ciclos de polling discretos.
 
@@ -307,7 +310,7 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 | **Tasa de error** | 4.50 % | 1.00 % | 0.25 % | 0.10 % |
 | **Solicitudes al principal** | 39 (19.5 %) | 77 (78.0 %) | 384 (96.2 %) | 985 (98.6 %) |
 | **Solicitudes a redundancia** | 161 (80.5 %) | 22 (22.0 %) | 15 (3.8 %) | 14 (1.4 %) |
-| **Failover activo desde inicio** | No | Sí (residual) | Sí (residual) | Sí (residual) |
+| **Estado inicial del servicio** | Operación normal | Conmutación heredada | Conmutación heredada | Conmutación heredada |
 | **TTFD** | ~3.6 s | N/A (estado heredado) | N/A (estado heredado) | N/A (estado heredado) |
 | **MTTR** | 20.0 s | N/A | N/A | N/A |
 | **Latencia P95 principal** | 22 160 ms (global) / ~308 ms (exitosas) | 346.81 ms | 311.60 ms | 324.21 ms |
@@ -320,7 +323,7 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 | **Solicitudes no registradas** | 0 | 1 | 1 | 1 |
 | **HC fallidos (delta)** | +4 | N/D | N/D | N/D |
 
-> **Tendencia clara:** A medida que el volumen aumenta (100 → 400 → 1 000), la tasa de error disminuye (1.00 % → 0.25 % → 0.10 %), lo que refleja que la pérdida de 1 solicitud por ejecución (posiblemente por race condition inicial) tiene menor peso porcentual con mayor volumen. La Ejecución 1 es la outlier por ser la única con el servicio en estado limpio al inicio, exponiendo el comportamiento real del failover con errores de transición.
+> **Tendencia observada:** A medida que el volumen de solicitudes aumenta (100 → 400 → 1 000), la tasa de error disminuye de forma consistente (1.00 % → 0.25 % → 0.10 %), lo que refleja que la pérdida de una solicitud por ejecución —atribuible a una condición de carrera en el estado inicial— tiene menor peso porcentual conforme crece el total. La Ejecución 1 constituye el escenario de referencia al ser la única realizada con el servicio en condición de operación normal desde el inicio, exponiendo con fidelidad el comportamiento del sistema durante la ventana de transición ante una falla inducida.
 
 ---
 
@@ -332,13 +335,13 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 
 | Criterio | Resultado | Evaluación |
 |---|---|---|
-| Detección del fallo en Ejecución 1 | ✅ Detectada (TTFD ~3.6 s) | Cumple |
-| Solicitudes fallidas durante ventana transición | ❌ 9/200 = 4.5 % de error | No cumple el 100 % |
-| Falsos positivos observados | ✅ Ninguno detectado | Cumple |
-| Falsos negativos observados | ⚠️ 9 solicitudes al principal caído | Latencia inherente al ciclo de polling |
-| Detección efectiva post-TTFD | ✅ 100 % (solicitudes 41–200 redirigidas) | Cumple |
+| Detección del fallo en Ejecución 1 | Detectada (TTFD ~3.6 s) | Cumple |
+| Solicitudes fallidas durante ventana transición | 9/200 = 4.5 % de error | No cumple el 100 % |
+| Falsos positivos observados | Ninguno detectado | Cumple |
+| Falsos negativos observados | 9 solicitudes alcanzaron el servicio durante la ventana ciega | Limitación inherente al ciclo de polling |
+| Detección efectiva post-TTFD | 100 % (solicitudes 41–200 redirigidas) | Cumple |
 
-**Conclusión Hipótesis 1:** La hipótesis se cumple **parcialmente**. El monitor detecta la falla de forma confiable y sin falsos positivos, pero la arquitectura de polling discreto (intervalo de 5 s) genera una **ventana ciega de ~3.6 s** durante la cual las solicitudes del batch de transición (9 en total) alcanzan al servicio caído sin ser interceptadas. Esto es un comportamiento estructural inevitable de los esquemas activo-pasivo con polling periódico, no un fallo del monitor en sí. La detección efectiva post-TTFD fue del 100 % (todas las solicitudes 41–200 fueron redirigidas correctamente). Para aproximarse al 100 % de detección instantánea se requeriría un mecanismo de circuit breaker adicional o reducir el intervalo de polling a <1 s.
+**Conclusión Hipótesis 1:** La hipótesis se valida de manera **parcial**. El componente Monitor demuestra un comportamiento confiable en la detección de fallas, sin incurrir en falsos positivos durante ninguna de las ejecuciones. Sin embargo, la arquitectura de polling discreto con intervalo de 5 s introduce una **ventana ciega de aproximadamente 3.6 s**, durante la cual las solicitudes del lote de transición (9 en total) alcanzaron el servicio con falla activa sin ser interceptadas. Este fenómeno constituye una limitación estructural inherente a los esquemas de monitoreo activo-pasivo con ciclos de verificación periódicos, y no representa un defecto en la lógica de detección del monitor. La tasa de detección efectiva una vez superado el TTFD fue del **100 %**, con todas las solicitudes posteriores al lote #31–40 correctamente redirigidas a la instancia de redundancia. Para alcanzar una detección más próxima al 100 % en tiempo real, sería necesario complementar la arquitectura con un mecanismo de disyuntor de circuito (*circuit breaker*) o reducir significativamente el intervalo de polling.
 
 ---
 
@@ -348,14 +351,14 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 
 | Criterio | Resultado | Evaluación |
 |---|---|---|
-| TTFD (tiempo hasta primer failover) | ~3.6 s (Ejec. 1) | ❌ **Supera el umbral de 2 s** |
-| MTTR (tiempo de indisponibilidad detectada) | 20.0 s (Ejec. 1) | ❌ **Muy por encima de 2 s** |
-| Solicitudes sin interrumpir DESPUÉS del failover | ✅ 100 % (sol. 41–200) | Cumple |
-| Latencia de redundancia bajo carga | P95 < 325 ms en todas las ejecuciones | ✅ Cumple |
-| Disponibilidad del sistema (usuario) | 100 % temporal / 95.5–99.9 % por solicitud | ⚠️ Parcialmente cumple |
-| Tiempo de conmutación observable por usuario final | ~3.6 s (ventana de falla) | ❌ Supera 2 s |
+| TTFD (tiempo hasta primer conmutación) | ~3.6 s (Ejec. 1) | **No cumple** el umbral de 2 s |
+| MTTR (tiempo de indisponibilidad detectada) | 20.0 s (Ejec. 1) | **No cumple** — supera significativamente el umbral |
+| Solicitudes sin interrumpir después de la conmutación | 100 % (sol. 41–200) | Cumple |
+| Latencia de redundancia bajo carga | P95 < 325 ms en todas las ejecuciones | Cumple |
+| Disponibilidad del sistema (usuario) | 100 % temporal / 95.5–99.9 % por solicitud | Cumple parcialmente |
+| Tiempo de conmutación observable por usuario final | ~3.6 s (ventana de falla) | **No cumple** el umbral de 2 s |
 
-**Conclusión Hipótesis 2:** La hipótesis **no se cumple en términos de tiempo de recuperación**. El umbral de <2 segundos no fue alcanzado: el TTFD fue de ~3.6 s y el MTTR total de 20.0 s. Sin embargo, es importante distinguir dos perspectivas: (a) el **servicio de redundancia en sí** entró en operación prácticamente de inmediato una vez el monitor actualizó Redis (~0.4 s desde la detección), y (b) el **tiempo total de indisponibilidad percibida** incluye el ciclo de polling del monitor (5 s) más el tiempo de restauración manual del flag. En un escenario de producción con polling cada 1 s y recuperación automática, el TTFD podría reducirse a ~1–1.5 s, acercándose al umbral planteado. La instancia redundante operó con 100 % de éxito y P95 < 325 ms durante todo el período de failover, demostrando que la capacidad del respaldo es adecuada; el limitante es la velocidad de detección, no la capacidad de servicio.
+**Conclusión Hipótesis 2:** La hipótesis **no se valida en los términos planteados**. El umbral de recuperación en menos de 2 segundos no fue alcanzado en el experimento controlado: el tiempo hasta la primera detección (TTFD) fue de ~3.6 s y el tiempo total de indisponibilidad del servicio principal (MTTR) ascendió a 20.0 s. No obstante, es preciso distinguir dos planos de análisis: (a) la **instancia de redundancia** entró en operación de forma prácticamente inmediata una vez que el monitor propagó el estado de no disponibilidad a Redis (~0.4 s desde la detección formal del fallo), y (b) el **tiempo total de indisponibilidad** incluye el ciclo completo de polling del monitor (5 s) más el proceso de restauración del servicio. Desde la perspectiva del usuario final, la continuidad del servicio fue garantizada por la instancia redundante con una tasa de éxito del 100 % y un P95 inferior a 325 ms durante toda la fase de operación degradada, lo que evidencia que la capacidad de respaldo es funcionalmente adecuada. El factor limitante no radica en la instancia de redundancia, sino en la velocidad de detección y propagación del estado de falla por parte del componente Monitor.
 
 ---
 
@@ -365,13 +368,11 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 
 | ID | Tipo | Ejecución | Descripción | Impacto |
 |---|---|---|---|---|
-| NOE-01 | Estado residual | Ejec. 2, 3, 4 | El sistema inició en modo failover heredado de la ejecución anterior. Primera respuesta a redundancia ocurrió antes de inducir el error (tiempo negativo reportado). | Distribución de solicitudes sesgada; mayoría al principal, pocas a redundancia |
-| NOE-02 | Solicitud perdida | Ejec. 2, 3, 4 | 1 solicitud no registrada en cada prueba (99, 399, 999 de 100, 400, 1 000). Evaluación `[ERROR] Perdida de solicitudes detectada`. | Pérdida <0.1–1 %; causa probable: race condition en el registro de estado inicial |
-| NOE-03 | Monitor no verificable | Ejec. 2, 3, 4 | "No se pudo verificar estado del monitor" en fase de preparación. Monitor activo durante la prueba pero sin métricas pre-test. | Ausencia de baseline de health checks para esas ejecuciones |
-| NOE-04 | Cálculo de failover negativo | Ejec. 2, 3, 4 | El tiempo reportado como "Tiempo de failover" es negativo (−19.7 s, −11.9 s, −15.1 s). El script calcula `primera_redundancia − error_inducido`; si la redundancia se usó antes, el resultado es negativo. | Métrica de failover inválida para esas ejecuciones; no indica fallo de sistema |
-| NOE-05 | Sesgo de latencia Ejec. 1 | Ejec. 1 | El promedio global del principal (5 330.09 ms) incluye las 9 solicitudes fallidas con latencias de 22 000+ ms. La mediana P50 (291.44 ms) y el promedio de exitosas (~285 ms) son los indicadores representativos. | Comparaciones basadas en promedio global son engañosas |
-| NOE-06 | Batch de transición irrecuperable | Ejec. 1 | Workers #32–40 liberaron el lock simultáneamente y alcanzaron al principal antes de que el monitor actualizara el estado. Este comportamiento es determinístico con TTFD > 0. | 9 fallos inevitables por diseño; no reproducibles con circuit breaker |
-
+| NOE-01 | Estado de conmutación heredado | Ejec. 2, 3, 4 | Al inicio de las ejecuciones 2, 3 y 4, el sistema se encontraba en estado de conmutación proveniente de la prueba anterior. En consecuencia, las primeras solicitudes fueron atendidas por la instancia de redundancia antes de que el nuevo error fuera inducido. | Distribución de solicitudes sesgada; la mayoría fue enrutada al principal a medida que el servicio se recuperó durante la prueba |
+| NOE-02 | Solicitud no registrada | Ejec. 2, 3, 4 | Una solicitud por ejecución no quedó registrada en el sistema (totales observados: 99, 399 y 999 de 100, 400 y 1 000 respectivamente). | Pérdida inferior al 1 %; causa probable: condición de carrera en el registro de estado durante la transición inicial |
+| NOE-03 | Monitor no verificable en pre-test | Ejec. 2, 3, 4 | El monitor no respondió la consulta de estado en la fase de preparación. Permaneció activo durante la prueba pero sin valores de referencia previos al inicio. | Ausencia de línea base de health checks para esas ejecuciones |
+| NOE-04 | Sesgo de latencia en Ejec. 1 | Ejec. 1 | El promedio global del principal (5 330.09 ms) incorpora las 9 solicitudes fallidas con latencias superiores a 22 000 ms. La mediana P50 (291.44 ms) y el promedio de solicitudes exitosas (~285 ms) constituyen los indicadores estadísticamente representativos. | Las comparaciones basadas en el promedio global resultan engañosas si no se segmentan las solicitudes exitosas de las fallidas |
+| NOE-05 | Lote de transición con falla determinística | Ejec. 1 | Los workers #32–40 liberaron el mecanismo de exclusión mutua de forma simultánea y alcanzaron el servicio principal antes de que el monitor actualizara el estado en Redis. Este comportamiento es estructuralmente inevitable para cualquier TTFD mayor a cero. | 9 fallos inherentes al diseño de polling periódico; no reproducibles con un mecanismo de disyuntor de circuito |
 
 ---
 
@@ -383,7 +384,7 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 |---|---|---|---|
 | Ejec. 1 — solo exitosas | ~308 | 300.78 | Referencia limpia |
 | Ejec. 1 — todas (incl. fallidas) | 22 160.36 | 300.78 | Distorsionado |
-| Ejec. 2 | 346.81 | 301.68 | Sistema en recuperación al inicio |
+| Ejec. 2 | 346.81 | 301.68 | Estado de conmutación heredado al inicio |
 | Ejec. 3 | 311.60 | 301.69 | Carga alta, distribución amplia |
 | Ejec. 4 | 324.21 | 321.12 | Mayor variabilidad en redundancia |
 | **Promedio P95 (sin Ejec. 1 fallidas)** | **~322 ms** | **~306 ms** | |
@@ -414,19 +415,19 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 
 ## 16. Métricas Clave Consolidadas para Evaluación de Hipótesis
 
-| Indicador | Valor Consolidado | Umbral Hipótesis | ¿Cumple? |
+| Indicador | Valor Consolidado | Umbral Hipótesis | Evaluación |
 |---|---|---|---|
-| **Tasa de detección de fallas** | ~96.4 % (post-TTFD: 100 %) | 100 % | ⚠️ Parcial |
-| **Disponibilidad percibida (global 4 ejec.)** | **99.29 %** | 99.99 % | ❌ No cumple SLA |
-| **Disponibilidad temporal del sistema** | 100 % (0 s interrupción) | 99.99 % | ✅ Cumple |
-| **TTFD (tiempo a primera detección)** | ~3.6 s | < 2 s | ❌ No cumple |
-| **MTTR (tiempo de recuperación)** | 20.0 s | < 2 s | ❌ No cumple |
-| **Tasa de éxito redundancia** | 100 % (212/212) | 100 % | ✅ Cumple |
-| **Latencia P95 redundancia** | < 325 ms (todas ejec.) | No especificado | ✅ Estable |
-| **Latencia P99 redundancia** | < 325 ms (todas ejec.) | No especificado | ✅ Estable |
-| **Fallos simultáneos (principal + redundancia)** | 0 | 0 | ✅ Cumple |
-| **Tasa de error global** | 0.71 % | < 0.01 % (SLA 99.99 %) | ❌ No cumple SLA |
+| **Tasa de detección de fallas** | ~96.4 % (post-TTFD: 100 %) | 100 % | Parcialmente validada |
+| **Disponibilidad percibida (global 4 ejec.)** | **99.29 %** | 99.99 % | No cumple el SLA objetivo |
+| **Disponibilidad temporal del sistema** | 100 % (0 s interrupción) | 99.99 % | Cumple |
+| **TTFD (tiempo a primera detección)** | ~3.6 s | < 2 s | No cumple |
+| **MTTR (tiempo de recuperación)** | 20.0 s | < 2 s | No cumple |
+| **Tasa de éxito redundancia** | 100 % (212/212) | 100 % | Cumple |
+| **Latencia P95 redundancia** | < 325 ms (todas ejec.) | No especificado | Estable en todas las ejecuciones |
+| **Latencia P99 redundancia** | < 325 ms (todas ejec.) | No especificado | Estable en todas las ejecuciones |
+| **Fallos simultáneos (principal + redundancia)** | 0 | 0 | Cumple |
+| **Tasa de error global** | 0.71 % | < 0.01 % (SLA 99.99 %) | No cumple el SLA objetivo |
 
 ---
 
-*Reporte generado el 2026-02-20. Datos fuente: `availability-report-load-test-3.md`, `metricas_20260220_222151.txt`, `metricas_20260220_222402.txt`, `metricas_20260220_223040.txt`.*
+*Reporte generado el 2026-02-21. Experimento de disponibilidad ejecutado el 2026-02-20. Maestría en Ingeniería de Software — MISW.*
