@@ -372,13 +372,6 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 | NOE-05 | Sesgo de latencia Ejec. 1 | Ejec. 1 | El promedio global del principal (5 330.09 ms) incluye las 9 solicitudes fallidas con latencias de 22 000+ ms. La mediana P50 (291.44 ms) y el promedio de exitosas (~285 ms) son los indicadores representativos. | Comparaciones basadas en promedio global son engañosas |
 | NOE-06 | Batch de transición irrecuperable | Ejec. 1 | Workers #32–40 liberaron el lock simultáneamente y alcanzaron al principal antes de que el monitor actualizara el estado. Este comportamiento es determinístico con TTFD > 0. | 9 fallos inevitables por diseño; no reproducibles con circuit breaker |
 
-### Recomendaciones para Ejecuciones Futuras
-
-1. **Resetear el estado del sistema** entre ejecuciones consecutivas (limpiar caché Redis, verificar `available=true` antes de iniciar).
-2. **Reducir el intervalo de polling del monitor** de 5 s a 1 s para acercarse al umbral de <2 s de la Hipótesis 2.
-3. **Implementar circuit breaker** en el receptor para dejar de enviar al principal una vez se detecta el primer error, eliminando la ventana ciega.
-4. **Aumentar el tamaño de muestra de redundancia** en las ejecuciones planificadas para obtener estadísticas P95/P99 más representativas.
-5. **Corregir el cálculo de "Tiempo de failover"** en el script para manejar el caso de estado heredado.
 
 ---
 
