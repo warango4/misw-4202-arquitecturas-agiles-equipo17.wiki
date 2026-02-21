@@ -362,21 +362,7 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 
 ---
 
-## 14. Notas de Ejecución
-
-### Anomalías y Observaciones Técnicas
-
-| ID | Tipo | Ejecución | Descripción | Impacto |
-|---|---|---|---|---|
-| NOE-01 | Estado de conmutación heredado | Ejec. 2, 3, 4 | Al inicio de las ejecuciones 2, 3 y 4, el sistema se encontraba en estado de conmutación proveniente de la prueba anterior. En consecuencia, las primeras solicitudes fueron atendidas por la instancia de redundancia antes de que el nuevo error fuera inducido. | Distribución de solicitudes sesgada; la mayoría fue enrutada al principal a medida que el servicio se recuperó durante la prueba |
-| NOE-02 | Solicitud no registrada | Ejec. 2, 3, 4 | Una solicitud por ejecución no quedó registrada en el sistema (totales observados: 99, 399 y 999 de 100, 400 y 1 000 respectivamente). | Pérdida inferior al 1 %; causa probable: condición de carrera en el registro de estado durante la transición inicial |
-| NOE-03 | Monitor no verificable en pre-test | Ejec. 2, 3, 4 | El monitor no respondió la consulta de estado en la fase de preparación. Permaneció activo durante la prueba pero sin valores de referencia previos al inicio. | Ausencia de línea base de health checks para esas ejecuciones |
-| NOE-04 | Sesgo de latencia en Ejec. 1 | Ejec. 1 | El promedio global del principal (5 330.09 ms) incorpora las 9 solicitudes fallidas con latencias superiores a 22 000 ms. La mediana P50 (291.44 ms) y el promedio de solicitudes exitosas (~285 ms) constituyen los indicadores estadísticamente representativos. | Las comparaciones basadas en el promedio global resultan engañosas si no se segmentan las solicitudes exitosas de las fallidas |
-| NOE-05 | Lote de transición con falla determinística | Ejec. 1 | Los workers #32–40 liberaron el mecanismo de exclusión mutua de forma simultánea y alcanzaron el servicio principal antes de que el monitor actualizara el estado en Redis. Este comportamiento es estructuralmente inevitable para cualquier TTFD mayor a cero. | 9 fallos inherentes al diseño de polling periódico; no reproducibles con un mecanismo de disyuntor de circuito |
-
----
-
-## 15. Percentil 95 y Percentil 99 — Resumen Consolidado
+## 14. Percentil 95 y Percentil 99 — Resumen Consolidado
 
 ### P95 por Ejecución e Instancia
 
@@ -413,7 +399,7 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 
 ---
 
-## 16. Métricas Clave Consolidadas para Evaluación de Hipótesis
+## 15. Métricas Clave Consolidadas para Evaluación de Hipótesis
 
 | Indicador | Valor Consolidado | Umbral Hipótesis | Evaluación |
 |---|---|---|---|
