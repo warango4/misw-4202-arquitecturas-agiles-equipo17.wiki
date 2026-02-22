@@ -35,7 +35,7 @@ Las cuatro ejecuciones compartieron la misma arquitectura base (Receptor → Mon
 | **Tiempo total de envío** | 18.49 s | 85.11 s | 331.45 s | 869.21 s |
 | **Ventana de observación aprox.** | ~51 s | ~85 s | ~340 s | ~875 s |
 
-> **Nota sobre el estado inicial en las Ejecuciones 2–4:** Al inicio de estas tres ejecuciones, el sistema se encontraba en un estado de conmutación heredado de la prueba inmediatamente anterior, en el cual la instancia de redundancia aún gestionaba las solicitudes entrantes. A medida que avanzaba cada prueba, el servicio principal fue retomando gradualmente la atención de solicitudes a medida que el monitor confirmó su disponibilidad. Esta condición inicial es determinante para interpretar la distribución de solicitudes entre instancias y los tiempos de conmutación reportados en cada escenario.
+**Nota sobre el estado inicial en las Ejecuciones 2–4:** Al inicio de estas tres ejecuciones, el sistema se encontraba en un estado de conmutación heredado de la prueba inmediatamente anterior, en el cual la instancia de redundancia aún gestionaba las solicitudes entrantes. A medida que avanzaba cada prueba, el servicio principal fue retomando gradualmente la atención de solicitudes a medida que el monitor confirmó su disponibilidad. Esta condición inicial es determinante para interpretar la distribución de solicitudes entre instancias y los tiempos de conmutación reportados en cada escenario.
 
 ---
 
@@ -86,7 +86,7 @@ Timestamp (UTC-5)       Servicio        Evento                          Detalle
 | Envío completado | +85.11 s | +331.45 s | +869.21 s |
 | Estado sistema al inicio | Conmutación activa (estado heredado) | Conmutación activa (estado heredado) | Conmutación activa (estado heredado) |
 
-> En las Ejecuciones 2, 3 y 4, las primeras solicitudes fueron atendidas por la instancia de redundancia durante los segundos iniciales de cada prueba, como consecuencia directa del estado heredado. A lo largo de cada ejecución, el monitor confirmó la recuperación del servicio principal y el receptor retomó progresivamente el enrutamiento hacia dicha instancia.
+En las Ejecuciones 2, 3 y 4, las primeras solicitudes fueron atendidas por la instancia de redundancia durante los segundos iniciales de cada prueba, como consecuencia directa del estado heredado. A lo largo de cada ejecución, el monitor confirmó la recuperación del servicio principal y el receptor retomó progresivamente el enrutamiento hacia dicha instancia.
 
 ---
 
@@ -112,7 +112,7 @@ Timestamp (UTC-5)       Servicio        Evento                          Detalle
 | Ejec. 4 — 1 000 req | 999 | 0 | 1 | **99.90 %** | **0.10 %** |
 | **CONSOLIDADO** | **1 688** | **9** | **3** | **99.29 %** | **0.71 %** |
 
-> Las 9 solicitudes fallidas de la Ejecución 1 pertenecen al lote de transición #31–40: ocurrieron durante la ventana comprendida entre la inyección del error (~20:58:31) y la detección por el monitor (~20:58:34.573), un intervalo de **~3.6 s** en el que el receptor aún enrutaba solicitudes al servicio principal. Las Ejecuciones 2, 3 y 4 no registraron fallos de procesamiento; no obstante, cada una presentó **1 solicitud no registrada**, atribuible a una condición de carrera en el momento inicial mientras el sistema completaba la transición de estado entre ejecuciones consecutivas.
+Las 9 solicitudes fallidas de la Ejecución 1 pertenecen al lote de transición #31–40: ocurrieron durante la ventana comprendida entre la inyección del error (~20:58:31) y la detección por el monitor (~20:58:34.573), un intervalo de **~3.6 s** en el que el receptor aún enrutaba solicitudes al servicio principal. Las Ejecuciones 2, 3 y 4 no registraron fallos de procesamiento; no obstante, cada una presentó **1 solicitud no registrada**, atribuible a una condición de carrera en el momento inicial mientras el sistema completaba la transición de estado entre ejecuciones consecutivas.
 
 ---
 
@@ -136,89 +136,7 @@ La instancia de redundancia mantuvo **100 % de tasa de éxito en las cuatro ejec
 
 ---
 
-## 5. Comparación: Principal (exitosas) vs. Redundancia
-
-### Latencias — Solo Solicitudes Exitosas
-
-| Instancia | Ejec. 1 | Ejec. 2 | Ejec. 3 | Ejec. 4 | **Tendencia** |
-|---|---|---|---|---|---|
-| **Principal — Avg exitosas (ms)** | ~285.00 | 301.09 | 295.75 | 299.10 | ~295 ms ±8 ms |
-| **Redundancia — Avg (ms)** | 284.66 | 293.70 | 293.10 | 296.36 | ~292 ms ±5 ms |
-| **Diferencia Avg (ms)** | −0.34 | −7.39 | −2.65 | −2.74 | **Redundancia ~3.3 ms más rápida** |
-| **Diferencia (%)** | −0.1 % | −2.5 % | −0.9 % | −0.9 % | **~−1.1 % promedio** |
-
-> La comparación justa —usando solo las 30 solicitudes exitosas del principal en la Ejecución 1 (excluyendo las 9 fallidas cuyo promedio distorsionado fue 5 330 ms)— revela que ambas instancias operan con **latencias prácticamente idénticas** (~285–301 ms). La diferencia media de **−3.3 ms a favor de redundancia** es estadísticamente insignificante en términos operativos, confirmando que el failover no introduce penalización de rendimiento perceptible para el usuario final.
-
-El promedio global del principal reportado en la Ejecución 1 (5 330 ms) está completamente dominado por las 9 solicitudes fallidas, cuya `latencia_total_ms` acumula **~22 140–22 165 ms** (el ciclo completo de reintentos + esperas de resolución de estado).
-
----
-
-## 6. Solicitudes Enviadas a Principal — Estadísticas de Latencia
-
-| Métrica | Ejec. 1 (n=39, todas) | Ejec. 1 (n=30, exitosas) | Ejec. 2 (n=77) | Ejec. 3 (n=384) | Ejec. 4 (n=985) |
-|---|---|---|---|---|---|
-| **Mínima (ms)** | 268.11 | ~268 | 284.31 | 282.45 | 281.41 |
-| **Promedio (ms)** | 5 330.09 | ~285 | 301.09 | 295.75 | 299.10 |
-| **P50 (ms)** | 291.44 | ~289 | 296.12 | 294.55 | 296.72 |
-| **P95 (ms)** | 22 160.36 | ~308 | 346.81 | 311.60 | 324.21 |
-| **P99 (ms) *** | ~22 164 | ~310 | ~352.00 | ~328.00 | ~356.00 |
-| **Máxima (ms)** | 22 164.72 | ~310 | 354.87 | 332.11 | 367.93 |
-
-> \* P99 estimado. Para la Ejecución 1 con solicitudes fallidas incluidas, P99 colapsa al máximo (~22 164 ms) por efecto de las 9 solicitudes de cola de error.
-
----
-
-## 7. Top 5 Solicitudes Más Lentas
-
-### Por Ejecución
-
-**Ejecución 1 — 200 solicitudes (Principal, batch de transición)**
-
-| Posición | Solicitud | Latencia (ms) | Instancia | Causa |
-|---|---|---|---|---|
-| 1 | #40 | 22 164.72 | principal | Error activo + ciclo completo de reintentos |
-| 2 | #39 | 22 160.36 | principal | Ídem |
-| 3 | #38 | 22 153.29 | principal | Ídem |
-| 4 | #37 | 22 145.69 | principal | Ídem |
-| 5 | #36 | 22 140.71 | principal | Ídem |
-
-> Las 5 más lentas son los últimos workers del batch #31–40 que esperaron el ciclo completo de polling antes de resolverse como fallidas (~22 140–22 165 ms). La latencia se compone de: tiempo de envío inicial + 3 reintentos (300 ms c/u) + sleep de resolución (5 s + 1 s adicional) + tiempo de análisis.
-
-**Ejecución 2 — 100 solicitudes (Principal)**
-
-| Posición | Solicitud | Latencia (ms) | Instancia |
-|---|---|---|---|
-| 1 | #35 | 354.87 | principal |
-| 2 | #36 | 348.41 | principal |
-| 3 | #38 | 347.90 | principal |
-| 4 | #34 | 346.81 | principal |
-| 5 | #39 | 344.89 | principal |
-
-**Ejecución 3 — 400 solicitudes (Principal)**
-
-| Posición | Solicitud | Latencia (ms) | Instancia |
-|---|---|---|---|
-| 1 | #252 | 332.11 | principal |
-| 2 | #322 | 331.56 | principal |
-| 3 | #33  | 329.80 | principal |
-| 4 | #253 | 328.62 | principal |
-| 5 | #48  | 328.48 | principal |
-
-**Ejecución 4 — 1 000 solicitudes (Principal)**
-
-| Posición | Solicitud | Latencia (ms) | Instancia |
-|---|---|---|---|
-| 1 | #766 | 367.93 | principal |
-| 2 | #760 | 365.61 | principal |
-| 3 | #143 | 362.34 | principal |
-| 4 | #761 | 361.63 | principal |
-| 5 | #763 | 359.85 | principal |
-
-> En las Ejecuciones 2, 3 y 4, dado que no se registraron fallos de procesamiento, las solicitudes más lentas representan el P99–P100 de la distribución normal del principal bajo carga sostenida. Los valores máximos (332–368 ms) son coherentes con la variabilidad natural del sistema y no indican degradación patológica.
-
----
-
-## 8. Métricas de Health Checks (Monitor)
+## 5. Métricas de Health Checks (Monitor)
 
 Los datos granulares de health checks solo están disponibles de forma completa en la Ejecución 1. Las Ejecuciones 2–4 señalaron "No se pudo verificar estado del monitor" en la fase de preparación, indicando que el monitor no respondió la consulta de estado previo, aunque sí estuvo activo durante las pruebas.
 
@@ -231,7 +149,7 @@ Los datos granulares de health checks solo están disponibles de forma completa 
 | Fallidos | 27 | 31 | **+4** |
 | Disponibilidad acumulada | 95.60 % | 95.06 % | **−0.54 pp** |
 
-> Los 4 nuevos health checks fallidos corresponden exactamente a los ~4 ciclos de 5 s que ocurrieron durante los 20 s de indisponibilidad del principal. La aritmética es coherente: 20 s ÷ 5 s/ciclo = 4 ciclos fallidos esperados, lo cual es precisamente lo observado. Esto valida la configuración del ciclo de polling del monitor.
+Los 4 nuevos health checks fallidos corresponden exactamente a los ~4 ciclos de 5 s que ocurrieron durante los 20 s de indisponibilidad del principal.
 
 ### Disponibilidad Acumulada del Monitor (Histórica)
 
@@ -243,7 +161,7 @@ Los datos granulares de health checks solo están disponibles de forma completa 
 
 ---
 
-## 9. Estadísticas de Latencia de Health Checks (Históricas)
+## 6. Estadísticas de Latencia de Health Checks (Históricas)
 
 Datos disponibles únicamente para la Ejecución 1 (histórico acumulado hasta ~20:59 UTC-5).
 
@@ -256,11 +174,11 @@ Datos disponibles únicamente para la Ejecución 1 (histórico acumulado hasta ~
 | **P99** | ~120 ms (estimado entre P95 y Max) |
 | **Latencia máxima** | 183.42 ms |
 
-> La latencia mediana de los health checks (19.01 ms) es muy baja respecto al intervalo de polling de 5 000 ms, lo que significa que el overhead del monitoreo es despreciable (<0.4 % del ciclo). El P95 de 50.35 ms garantiza que en condiciones normales el monitor completa su verificación en menos de 51 ms. El valor máximo de 183.42 ms corresponde probablemente a latencias de red en momentos de carga pico, pero incluso este caso extremo está muy por debajo del umbral de timeout configurado.
+La latencia mediana de los health checks (19.01 ms) es muy baja frente al intervalo de polling de 5 000 ms, lo que evidencia que el impacto del monitoreo sobre el sistema es prácticamente despreciable, ya que representa menos del 0.4 % del ciclo. El P95 de 50.35 ms indica que, en condiciones normales, el 95 % de las verificaciones se completan en menos de 51 ms. Aunque se observó una latencia máxima de 183.42 ms, probablemente asociada a picos de carga o variaciones en la red, este valor se mantiene muy por debajo del timeout configurado de 10 segundos, por lo que no supone un riesgo operativo para el sistema.
 
 ---
 
-## 10. Análisis de Disponibilidad del Sistema
+## 7. Análisis de Disponibilidad del Sistema
 
 ### Disponibilidad Percibida por el Usuario (por solicitud)
 
@@ -281,26 +199,24 @@ Datos disponibles únicamente para la Ejecución 1 (histórico acumulado hasta ~
 | Post-recuperación | 20:58:54.576 → 20:59:15.000 | **20.4 s** | Principal recuperado |
 | **TOTAL ventana** | | **51.0 s** | |
 
-- **Disponibilidad temporal del principal:** (10.6 + 20.4) / 51.0 × 100 = **60.8 %** *(solo en ventana de 51 s)*
-- **Disponibilidad acumulada del monitor (histórica):** **95.06 %**
-- **Disponibilidad temporal del sistema (usuario):** **100 %** *(0 s de interrupción visible)*
+La disponibilidad del 60.8 % corresponde únicamente a la ventana experimental de 51 segundos y refleja el tiempo en que el servicio principal estuvo activo durante esa medición puntual. No obstante, esta cifra no representa el comportamiento real del sistema en operación continua.
 
-> La cifra del 60.8 % refleja exclusivamente la ventana de 51 segundos del experimento. La disponibilidad acumulada del 95.06 % incorpora todo el histórico del servicio desde su arranque, siendo el indicador más representativo del SLA real.
+Al considerar el histórico completo desde el arranque, la disponibilidad acumulada del monitor alcanza el 95.06 %, lo que constituye un indicador más representativo. Además, desde la perspectiva del usuario no se presentó interrupción visible del servicio gracias al mecanismo de redundancia, manteniéndose una disponibilidad percibida del 100 % durante la falla.
 
 ### MTBF y MTTR — Ejecución 1
 
 | Métrica | Valor | Cálculo |
 |---|---|---|
-| **TTFD (Time To Fault Detection)** | **~3.6 s** | 20:58:34.573 − 20:58:31.000 |
-| **MTTR (tiempo de recuperación)** | **20.0 s** | 20:58:54.576 − 20:58:34.573 |
-| **MTBF (en sesión)** | **10.6 s** | Uptime pre-falla / 1 fallo |
-| **MTBF (inter-sesión)** | **~1 505 s (25 min 5 s)** | Desde recuperación anterior (20:33:54) hasta detección actual (20:58:34) |
+| **Tiempo hasta la detección de la falla - TTFD** | **~3.6 s** | 20:58:34.573 − 20:58:31.000 |
+| **Tiempo Medio de Recuperación - MTTR** | **20.0 s** | 20:58:54.576 − 20:58:34.573 |
+| **Tiempo Medio Entre Fallas (en sesión) - MTBF** | **10.6 s** | Uptime pre-falla / 1 fallo |
+| **Tiempo Medio Entre Fallas (inter-sesión)- MTBF** | **~1 505 s (25 min 5 s)** | Desde recuperación anterior (20:33:54) hasta detección actual (20:58:34) |
 
-> El MTTR de 20 s está dominado por el ciclo de polling de 5 s del monitor: se requirió un ciclo de detección (~3.6 s) más dos ciclos adicionales de confirmación antes de que el estado fuera propagado como `available=true`. En producción, reducir el intervalo de polling de 5 s a 1–2 s recortaría el MTTR a ~6–8 s aproximadamente.
+El MTTR de 20 segundos está condicionado principalmente por el intervalo de polling de 5 segundos del monitor. La recuperación incluyó el tiempo de detección de la falla y ciclos adicionales de verificación antes de marcar nuevamente el servicio como disponible. Si el intervalo de polling se redujera a 1 o 2 segundos, el MTTR podría disminuir a un rango aproximado de 6 a 8 segundos.
 
 ---
 
-## 11. Análisis de Indisponibilidad Simultánea
+## 8. Análisis de Indisponibilidad Simultánea
 
 | Escenario | Ejecución 1 | Ejecuciones 2–4 | Evaluación |
 |---|---|---|---|
@@ -312,11 +228,11 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 
 ---
 
-## 12. Comparación entre Ejecuciones
+## 9. Comparación entre Ejecuciones
 
 | Métrica | Ejec. 1 (200 req) | Ejec. 2 (100 req) | Ejec. 3 (400 req) | Ejec. 4 (1 000 req) |
 |---|---|---|---|---|
-| **Tasa de éxito global** | 95.50 % | 99.00 % | 99.75 % | 99.90 % |
+| **Tasa de éxito** | 95.50 % | 99.00 % | 99.75 % | 99.90 % |
 | **Tasa de error** | 4.50 % | 1.00 % | 0.25 % | 0.10 % |
 | **Solicitudes al principal** | 39 (19.5 %) | 77 (78.0 %) | 384 (96.2 %) | 985 (98.6 %) |
 | **Solicitudes a redundancia** | 161 (80.5 %) | 22 (22.0 %) | 15 (3.8 %) | 14 (1.4 %) |
@@ -327,17 +243,16 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 | **Latencia P95 redundancia** | 300.78 ms | 301.68 ms | 301.69 ms | 321.12 ms |
 | **Latencia P99 principal** | ~22 164 ms (global) / ~310 ms (exitosas) | ~352 ms | ~328 ms | ~356 ms |
 | **Latencia P99 redundancia** | ~304 ms | ~303 ms | ~302 ms | ~321 ms |
-| **Avg principal (exitosas, ms)** | ~285 | 301.09 | 295.75 | 299.10 |
-| **Avg redundancia (ms)** | 284.66 | 293.70 | 293.10 | 296.36 |
 | **Fallos de procesamiento** | 9 | 0 | 0 | 0 |
 | **Solicitudes no registradas** | 0 | 1 | 1 | 1 |
-| **HC fallidos (delta)** | +4 | N/D | N/D | N/D |
 
-> **Tendencia observada:** A medida que el volumen de solicitudes aumenta (100 → 400 → 1 000), la tasa de error disminuye de forma consistente (1.00 % → 0.25 % → 0.10 %), lo que refleja que la pérdida de una solicitud por ejecución —atribuible a una condición de carrera en el estado inicial— tiene menor peso porcentual conforme crece el total. La Ejecución 1 constituye el escenario de referencia al ser la única realizada con el servicio en condición de operación normal desde el inicio, exponiendo con fidelidad el comportamiento del sistema durante la ventana de transición ante una falla inducida.
+**Tendencia observada**: A medida que aumenta el volumen de solicitudes (100, 400 y 1 000), la tasa de error disminuye progresivamente (1.00 %, 0.25 % y 0.10 %). Esto se debe a que la pérdida puntual de una solicitud por ejecución, asociada a una condición de carrera en el estado inicial, tiene un impacto porcentual cada vez menor a medida que crece el total de peticiones.
+
+La Ejecución 1 funciona como escenario de referencia, ya que fue la única iniciada con el servicio en operación normal y permite observar con claridad el comportamiento del sistema durante la transición ante una falla inducida, incluyendo el impacto real del proceso de conmutación.
 
 ---
 
-## 13. Evaluación del Sistema
+## 10. Evaluación del Sistema
 
 ### Hipótesis 1: Detección de fallas al 100 % (Táctica Monitor)
 
@@ -372,7 +287,7 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 
 ---
 
-## 14. Percentil 95 y Percentil 99 — Resumen Consolidado
+## 11. Percentil 95 y Percentil 99 — Resumen Consolidado
 
 ### P95 por Ejecución e Instancia
 
@@ -406,22 +321,5 @@ En todos los experimentos, la instancia `reservas-redundancia` estuvo disponible
 | Post-recuperación | Principal | N/D | N/D | N/D | Restaurado |
 
 > El salto de P95 de ~308 ms a ~22 160 ms en el principal durante la fase de transición ilustra el impacto severo de las solicitudes atrapadas en la ventana ciega. La instancia de redundancia, en contrapartida, mantuvo P95 estable en ~301 ms durante todo el período de failover sin degradación apreciable.
-
----
-
-## 15. Métricas Clave Consolidadas para Evaluación de Hipótesis
-
-| Indicador | Valor Consolidado | Umbral Hipótesis | Evaluación |
-|---|---|---|---|
-| **Tasa de detección de fallas** | ~96.4 % (post-TTFD: 100 %) | 100 % | Parcialmente validada |
-| **Disponibilidad percibida (global 4 ejec.)** | **99.29 %** | 99.99 % | No cumple el SLA objetivo |
-| **Disponibilidad temporal del sistema** | 100 % (0 s interrupción) | 99.99 % | Cumple |
-| **TTFD (tiempo a primera detección)** | ~3.6 s | < 2 s | No cumple |
-| **MTTR (tiempo de recuperación)** | 20.0 s | < 2 s | No cumple |
-| **Tasa de éxito redundancia** | 100 % (212/212) | 100 % | Cumple |
-| **Latencia P95 redundancia** | < 325 ms (todas ejec.) | No especificado | Estable en todas las ejecuciones |
-| **Latencia P99 redundancia** | < 325 ms (todas ejec.) | No especificado | Estable en todas las ejecuciones |
-| **Fallos simultáneos (principal + redundancia)** | 0 | 0 | Cumple |
-| **Tasa de error global** | 0.71 % | < 0.01 % (SLA 99.99 %) | No cumple el SLA objetivo |
 
 ---
