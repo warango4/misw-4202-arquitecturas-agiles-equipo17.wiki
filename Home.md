@@ -15,7 +15,7 @@
 **Fecha de ejecución:** 2026-02-20 | **Entorno:** Local, contenedores Docker, Python  
 **Ejecuciones realizadas:** 4 escenarios de carga (200, 100, 400 y 1 000 solicitudes)
 
-> El presente reporte consolida los resultados obtenidos en cuatro ejecuciones del experimento de disponibilidad orientado a validar las hipótesis de diseño arquitectónico planteadas para el sistema TravelHub. Se evalúan cuantitativamente las tácticas de detección de fallas mediante monitoreo activo y de recuperación por redundancia activa, contrastando los resultados medidos contra los umbrales establecidos en las historias de arquitectura HUD004 y HUD006.
+El presente reporte consolida los resultados obtenidos en cuatro ejecuciones del experimento de disponibilidad orientado a validar las hipótesis de diseño arquitectónico planteadas para el sistema TravelHub. Se evalúan cuantitativamente las tácticas de detección de fallas mediante monitoreo activo y de recuperación por redundancia activa, contrastando los resultados medidos contra los umbrales establecidos en las historias de arquitectura HUD004 y HUD006.
 
 ---
 
