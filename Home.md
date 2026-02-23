@@ -264,26 +264,23 @@ La Ejecución 1 funciona como escenario de referencia, ya que fue la única inic
 | Solicitudes fallidas durante ventana transición | 9/200 = 4.5 % de error | No cumple el 100 % |
 | Falsos positivos observados | Ninguno detectado | Cumple |
 | Falsos negativos observados | 9 solicitudes alcanzaron el servicio durante la ventana ciega | Limitación inherente al ciclo de polling |
-| Detección efectiva post-TTFD | 100 % (solicitudes 41–200 redirigidas) | Cumple |
 
-**Conclusión Hipótesis 1:** La hipótesis se valida de manera **parcial**. El componente Monitor demuestra un comportamiento confiable en la detección de fallas, sin incurrir en falsos positivos durante ninguna de las ejecuciones. Sin embargo, la arquitectura de polling discreto con intervalo de 5 s introduce una **ventana ciega de aproximadamente 3.6 s**, durante la cual las solicitudes del lote de transición (9 en total) alcanzaron el servicio con falla activa sin ser interceptadas. Este fenómeno constituye una limitación estructural inherente a los esquemas de monitoreo activo-pasivo con ciclos de verificación periódicos, y no representa un defecto en la lógica de detección del monitor. La tasa de detección efectiva una vez superado el TTFD fue del **100 %**, con todas las solicitudes posteriores al lote #31–40 correctamente redirigidas a la instancia de redundancia. Para alcanzar una detección más próxima al 100 % en tiempo real, sería necesario complementar la arquitectura con un mecanismo de disyuntor de circuito (*circuit breaker*) o reducir significativamente el intervalo de polling.
+**Conclusión Hipótesis 1:** La hipótesis se valida de manera parcial. El componente Monitor demuestra un comportamiento confiable en la detección de fallas, sin incurrir en falsos positivos durante ninguna de las ejecuciones. Sin embargo, la arquitectura de polling discreto con intervalo de 5 s introduce una ventana ciega de aproximadamente 3.6 s, durante la cual las solicitudes del lote de transición (9 en total) alcanzaron el servicio con falla activa sin ser interceptadas. Este fenómeno constituye una limitación estructural inherente a los esquemas de monitoreo activo-pasivo con ciclos de verificación periódicos, y no representa un defecto en la lógica de detección del monitor. Para alcanzar una detección más próxima al 100 % en tiempo real, sería necesario reducir significativamente el intervalo de polling e implementar comunicación directa sin necesidad de mensajería intermedia.
 
 ---
 
-### Hipótesis 2: Recuperación en menos de 2 segundos (Redundancia Activa)
+### Hipótesis 2: Recuperación en menos de 2 segundos (Redundancia pasiva)
 
-> *"Si utilizamos la Redundancia Activa [...] vamos a tener componentes de respaldo para garantizar la continuidad del servicio en menos de 2 segundos."*
+> *"Si utilizamos la Redundancia Pasiva[...] vamos a tener componentes de respaldo para garantizar la continuidad del servicio en menos de 2 segundos."*
 
 | Criterio | Resultado | Evaluación |
 |---|---|---|
 | TTFD (tiempo hasta primer conmutación) | ~3.6 s (Ejec. 1) | **No cumple** el umbral de 2 s |
 | MTTR (tiempo de indisponibilidad detectada) | 20.0 s (Ejec. 1) | **No cumple** — supera significativamente el umbral |
-| Solicitudes sin interrumpir después de la conmutación | 100 % (sol. 41–200) | Cumple |
 | Latencia de redundancia bajo carga | P95 < 325 ms en todas las ejecuciones | Cumple |
 | Disponibilidad del sistema (usuario) | 100 % temporal / 95.5–99.9 % por solicitud | Cumple parcialmente |
-| Tiempo de conmutación observable por usuario final | ~3.6 s (ventana de falla) | **No cumple** el umbral de 2 s |
 
-**Conclusión Hipótesis 2:** La hipótesis **no se valida en los términos planteados**. El umbral de recuperación en menos de 2 segundos no fue alcanzado en el experimento controlado: el tiempo hasta la primera detección (TTFD) fue de ~3.6 s y el tiempo total de indisponibilidad del servicio principal (MTTR) ascendió a 20.0 s. No obstante, es preciso distinguir dos planos de análisis: (a) la **instancia de redundancia** entró en operación de forma prácticamente inmediata una vez que el monitor propagó el estado de no disponibilidad a Redis (~0.4 s desde la detección formal del fallo), y (b) el **tiempo total de indisponibilidad** incluye el ciclo completo de polling del monitor (5 s) más el proceso de restauración del servicio. Desde la perspectiva del usuario final, la continuidad del servicio fue garantizada por la instancia redundante con una tasa de éxito del 100 % y un P95 inferior a 325 ms durante toda la fase de operación degradada, lo que evidencia que la capacidad de respaldo es funcionalmente adecuada. El factor limitante no radica en la instancia de redundancia, sino en la velocidad de detección y propagación del estado de falla por parte del componente Monitor.
+**Conclusión Hipótesis 2:** La hipótesis no se valida en los términos planteados. El umbral de recuperación en menos de 2 segundos no fue alcanzado en el experimento controlado: el tiempo hasta la primera detección (TTFD) fue de ~3.6 s y el tiempo total de indisponibilidad del servicio principal (MTTR) ascendió a 20.0 s. No obstante, es preciso distinguir dos puntos de análisis: (a) la instancia de redundancia entró en operación de forma prácticamente inmediata una vez que el monitor propagó el estado de no disponibilidad a Redis (~0.4 s desde la detección formal del fallo), y (b) el tiempo total de indisponibilidad incluye el ciclo completo de polling del monitor (5s) más el proceso de restauración del servicio. Desde la perspectiva del usuario final, la continuidad del servicio fue garantizada por la instancia redundante con una tasa de éxito del 100 % y un P95 inferior a 325 ms durante toda la fase de operación degradada, lo que evidencia que la capacidad de respaldo es funcionalmente adecuada. El factor limitante no radica en la instancia de redundancia, sino en la velocidad de detección y propagación del estado de falla por parte del componente Monitor.
 
 ---
 
